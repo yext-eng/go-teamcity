@@ -5,9 +5,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/cvbarros/go-teamcity/teamcity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/yext/go-teamcity/teamcity"
 )
 
 const (

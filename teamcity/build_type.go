@@ -3,6 +3,7 @@ package teamcity
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/ioutil"
 	"net/http"
@@ -124,7 +125,7 @@ func (b *BuildType) MarshalJSON() ([]byte, error) {
 		out.Description = b.Description
 	}
 	if len(b.Steps) > 0 {
-		out.Steps = b.serializeSteps()
+		out.Steps = serializeSteps(b.Steps)
 	}
 	return json.Marshal(out)
 }
@@ -166,17 +167,19 @@ func (b *BuildType) read(dt *buildTypeJSON) error {
 		if err != nil {
 			return err
 		}
-		stepReadingFunc(dt, &steps[i])
+		if err := stepReadingFunc(dt, &steps[i]); errors.Is(err, errInvalidStepConditions) {
+			return err
+		}
 	}
 	b.Steps = steps
 
 	return nil
 }
 
-func (b *BuildType) serializeSteps() *stepsJSON {
-	out := &stepsJSON{Count: int32(len(b.Steps)), Items: make([]*stepJSON, len(b.Steps))}
-	for i := 0; i < len(b.Steps); i++ {
-		out.Items[i] = b.Steps[i].serializable()
+func serializeSteps(steps []Step) *stepsJSON {
+	out := &stepsJSON{Count: int32(len(steps)), Items: make([]*stepJSON, len(steps))}
+	for i, step := range steps {
+		out.Items[i] = step.serializable()
 	}
 	return out
 }
@@ -308,9 +311,7 @@ func (s *BuildTypeService) Update(buildType *BuildType) (*BuildType, error) {
 
 	//Update Steps
 	if buildType.Steps != nil && len(buildType.Steps) > 0 {
-		var steps []Step
-		err = s.restHelper.putCustom(buildType.ID+"/steps", buildType.serializeSteps(), &steps, "build type steps", stepsReadingFunc)
-		if err != nil {
+		if err := s.ReplaceSteps(buildType.ID, buildType.Steps); err != nil {
 			return nil, err
 		}
 	}
@@ -418,10 +419,19 @@ func (s *BuildTypeService) GetSteps(id string) ([]Step, error) {
 		if err != nil {
 			return nil, err
 		}
-		stepReadingFunc(dt, &steps[i])
+		if err := stepReadingFunc(dt, &steps[i]); errors.Is(err, errInvalidStepConditions) {
+			return nil, err
+		}
 	}
 
 	return steps, nil
+}
+
+// ReplaceSteps replaces the ordered list of steps on a build configuration.
+func (s *BuildTypeService) ReplaceSteps(id string, steps []Step) error {
+	path := fmt.Sprintf("%s/steps", LocatorID(id))
+	var result []Step
+	return s.restHelper.putCustom(path, serializeSteps(steps), &result, "build type steps", stepsReadingFunc)
 }
 
 // UpdateSettings will do a remote call for each setting being updated. Operation is not atomic, and the list of settings is processed in the order sent.

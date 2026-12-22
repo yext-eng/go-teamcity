@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-//StepPowershell represents a a build step of type "Powershell"
+// StepPowershell represents a a build step of type "Powershell"
 type StepPowershell struct {
 	ID       string
 	Name     string
@@ -21,9 +21,11 @@ type StepPowershell struct {
 	ScriptArgs string
 	//ExecuteMode is the execute mode for the step. See StepExecuteMode for details.
 	ExecuteMode StepExecuteMode
+	// Conditions must all pass before TeamCity runs the step.
+	Conditions []StepCondition
 }
 
-//NewStepPowershellScriptFile creates a powershell build step that runs a script file instead of inline code.
+// NewStepPowershellScriptFile creates a powershell build step that runs a script file instead of inline code.
 func NewStepPowershellScriptFile(name string, scriptFile string, scriptArgs string) (*StepPowershell, error) {
 	if scriptFile == "" {
 		return nil, errors.New("scriptFile is required")
@@ -39,7 +41,7 @@ func NewStepPowershellScriptFile(name string, scriptFile string, scriptArgs stri
 	}, nil
 }
 
-//NewStepPowershellCode creates a powershell build step that runs the inline code.
+// NewStepPowershellCode creates a powershell build step that runs the inline code.
 func NewStepPowershellCode(name string, code string) (*StepPowershell, error) {
 	if code == "" {
 		return nil, errors.New("code is required")
@@ -53,17 +55,17 @@ func NewStepPowershellCode(name string, code string) (*StepPowershell, error) {
 	}, nil
 }
 
-//GetID is a wrapper implementation for ID field, to comply with Step interface
+// GetID is a wrapper implementation for ID field, to comply with Step interface
 func (s *StepPowershell) GetID() string {
 	return s.ID
 }
 
-//GetName is a wrapper implementation for Name field, to comply with Step interface
+// GetName is a wrapper implementation for Name field, to comply with Step interface
 func (s *StepPowershell) GetName() string {
 	return s.Name
 }
 
-//Type returns the step type, in this case "StepTypePowershell".
+// Type returns the step type, in this case "StepTypePowershell".
 func (s *StepPowershell) Type() BuildStepType {
 	return StepTypePowershell
 }
@@ -71,6 +73,7 @@ func (s *StepPowershell) Type() BuildStepType {
 func (s *StepPowershell) properties() *Properties {
 	props := NewPropertiesEmpty()
 	props.AddOrReplaceValue("teamcity.step.mode", string(s.ExecuteMode))
+	writeStepConditions(props, s.Conditions)
 	// Defaults
 	props.AddOrReplaceValue("jetbrains_powershell_noprofile", "true")
 	props.AddOrReplaceValue("jetbrains_powershell_execution", "PS1")
@@ -98,13 +101,13 @@ func (s *StepPowershell) serializable() *stepJSON {
 	}
 }
 
-//MarshalJSON implements JSON serialization for StepPowershell
+// MarshalJSON implements JSON serialization for StepPowershell
 func (s *StepPowershell) MarshalJSON() ([]byte, error) {
 	out := s.serializable()
 	return json.Marshal(out)
 }
 
-//UnmarshalJSON implements JSON deserialization for StepPowershell
+// UnmarshalJSON implements JSON deserialization for StepPowershell
 func (s *StepPowershell) UnmarshalJSON(data []byte) error {
 	var aux stepJSON
 	if err := json.Unmarshal(data, &aux); err != nil {
@@ -119,6 +122,14 @@ func (s *StepPowershell) UnmarshalJSON(data []byte) error {
 	s.stepType = StepTypePowershell
 
 	props := aux.Properties
+	conditions, err := readStepConditions(props)
+	if err != nil {
+		return fmt.Errorf("build step %q: %w", aux.ID, err)
+	}
+	s.Conditions = conditions
+	if props == nil {
+		return nil
+	}
 	if v, ok := props.GetOk("jetbrains_powershell_script_file"); ok {
 		s.ScriptFile = v
 		if v, ok := props.GetOk("jetbrains_powershell_scriptArguments"); ok {

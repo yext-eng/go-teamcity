@@ -12,7 +12,7 @@ It is also the client library used in [TeamCity Provider](https://github.com/cvb
 ## Usage ##
 
 ```go
-import teamcity "github.com/cvbarros/go-teamcity"
+import teamcity "github.com/yext/go-teamcity/teamcity"
 ```
 
 Construct a new Teamcity client with a default `http.Client` for the server at the `TEAMCITY_ADDR` environment variable, then use the various services exposed by the client to use TeamCity API's features.
