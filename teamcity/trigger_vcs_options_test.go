@@ -12,7 +12,7 @@ func Test_TriggerVcsOptionsDefaults(t *testing.T) {
 	require := require.New(t)
 	props := newPropertyAssertions(t)
 
-	actual, _ := NewTriggerVcsOptions(QuietPeriodDoNotUse, 0)
+	actual, _ := NewTriggerVcsOptions(false, QuietPeriodDoNotUse, 0)
 
 	require.NotNil(actual)
 
@@ -34,14 +34,14 @@ func Test_TriggerVcsOptionsQuietPeriodModeCustom(t *testing.T) {
 	assert := assert.New(t)
 	props := newPropertyAssertions(t)
 
-	_, err := NewTriggerVcsOptions(QuietPeriodCustom, -1)
+	_, err := NewTriggerVcsOptions(false, QuietPeriodCustom, -1)
 
 	assert.Error(err, "expected error when QuietPeriodCustom and QuietPeriodSeconds is lower than zero")
 
-	_, err = NewTriggerVcsOptions(QuietPeriodCustom, 0)
+	_, err = NewTriggerVcsOptions(false, QuietPeriodCustom, 0)
 	assert.Error(err, "expected error when QuietPeriodCustom and QuietPeriodSeconds is zero")
 
-	actual, err := NewTriggerVcsOptions(QuietPeriodCustom, 10)
+	actual, err := NewTriggerVcsOptions(false, QuietPeriodCustom, 10)
 	assert.NoError(err)
 	assert.Equal(QuietPeriodCustom, actual.QuietPeriodMode)
 	assert.Equal(10, actual.QuietPeriodInSeconds)
@@ -54,21 +54,21 @@ func Test_TriggerVcsOptionsQuietPeriodModeNotCustom(t *testing.T) {
 	assert := assert.New(t)
 	props := newPropertyAssertions(t)
 
-	actual, _ := NewTriggerVcsOptions(QuietPeriodDoNotUse, -1)
+	actual, _ := NewTriggerVcsOptions(false, QuietPeriodDoNotUse, -1)
 
 	assert.Equal(QuietPeriodDoNotUse, actual.QuietPeriodMode)
 	assert.Zero(actual.QuietPeriodInSeconds)
 	props.assertPropertyValue(actual.properties(), "quietPeriodMode", "DO_NOT_USE")
 	props.assertPropertyDoesNotExist(actual.properties(), "quietPeriod")
 
-	actual, _ = NewTriggerVcsOptions(QuietPeriodUseDefault, 0)
+	actual, _ = NewTriggerVcsOptions(false, QuietPeriodUseDefault, 0)
 
 	assert.Equal(QuietPeriodUseDefault, actual.QuietPeriodMode)
 	assert.Zero(actual.QuietPeriodInSeconds)
 	props.assertPropertyValue(actual.properties(), "quietPeriodMode", "USE_DEFAULT")
 	props.assertPropertyDoesNotExist(actual.properties(), "quietPeriod")
 
-	actual, _ = NewTriggerVcsOptions(QuietPeriodUseDefault, 10)
+	actual, _ = NewTriggerVcsOptions(false, QuietPeriodUseDefault, 10)
 	assert.Equal(QuietPeriodUseDefault, actual.QuietPeriodMode)
 	assert.Zero(actual.QuietPeriodInSeconds)
 }
@@ -77,7 +77,7 @@ func Test_TriggerVcsOptions_EnableQueueOptimizationDisablesPerCheckinTriggering(
 	assert := assert.New(t)
 	props := newPropertyAssertions(t)
 
-	actual, _ := NewTriggerVcsOptions(QuietPeriodDoNotUse, 0)
+	actual, _ := NewTriggerVcsOptions(false, QuietPeriodDoNotUse, 0)
 
 	actual.SetPerCheckinTriggering(true)
 	actual.SetQueueOptimization(true)
@@ -92,7 +92,7 @@ func Test_TriggerVcsOptions_EnablePerCheckinTriggeringDisablesQueueOptimization(
 	assert := assert.New(t)
 	props := newPropertyAssertions(t)
 
-	actual, _ := NewTriggerVcsOptions(QuietPeriodDoNotUse, 0)
+	actual, _ := NewTriggerVcsOptions(false, QuietPeriodDoNotUse, 0)
 
 	actual.SetQueueOptimization(true)
 	actual.SetPerCheckinTriggering(true)
