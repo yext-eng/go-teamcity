@@ -132,8 +132,9 @@ func Test_TriggerDeserializeScheduleOptions(t *testing.T) {
 
 	opt := sut.Options
 	assert.Equal(true, opt.QueueOptimization)
-	assert.Equal(true, opt.EnforceCleanCheckout)
-	assert.Equal(true, opt.EnforceCleanCheckoutForDependencies)
+	require.NotNil(opt.BuildCustomization)
+	assert.True(opt.BuildCustomization.EnforceCleanCheckout)
+	assert.True(opt.BuildCustomization.EnforceCleanCheckoutForDependencies)
 	assert.Equal(true, opt.PromoteWatchedBuild)
 	assert.Equal(LatestFinishedBuild, opt.RevisionRule)
 	assert.Equal("Project1_ReleasetoTesting", opt.RevisionRuleSourceBuildID)
@@ -212,18 +213,14 @@ const triggerScheduleOptions = `
 {
 	"id": "TRIGGER_12",
 	"type": "schedulingTrigger",
+	"buildCustomization": {
+		"enforceCleanCheckout": true,
+		"enforceCleanCheckoutForDependencies": true
+	},
 	"properties": {
 		"property": [
 			{
 				"name": "enableQueueOptimization",
-				"value": "true"
-			},
-			{
-				"name": "enforceCleanCheckout",
-				"value": "true"
-			},
-			{
-				"name": "enforceCleanCheckoutForDependencies",
 				"value": "true"
 			},
 			{
